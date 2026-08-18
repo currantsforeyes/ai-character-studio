@@ -1,0 +1,12 @@
+# Native runtime dependencies for the first approved SDXL test path.
+# Install the CUDA-enabled PyTorch wheel first using the official selector.
+-r requirements.txt
+diffusers[torch]>=0.39,<1
+transformers>=4.50,<5
+accelerate>=1.10,<2
+peft>=0.17,<1
+safetensors>=0.5,<1
+huggingface_hub>=0.34,<1
+Pillow>=11,<12
+invisible_watermark>=0.2,<1
+gguf>=0.17,<1

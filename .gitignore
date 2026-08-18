@@ -1,0 +1,38 @@
+# Python environments and caches
+.venv/
+.venv-native/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Character Studio local runtime data
+.character-studio-data/
+model-cache/
+*.db
+*.sqlite3
+
+# JavaScript and frontend build output
+node_modules/
+.pnpm-store/
+dist/
+build/
+coverage/
+
+# Tauri/Rust build output
+target/
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+*.log
+tmp/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
