@@ -431,10 +431,16 @@ async function getSessionToken(): Promise<string> {
   }
   return sessionTokenPromise;
 }
+
+function resetSessionToken(): void {
+  sessionToken = null;
+  sessionTokenPromise = null;
+}
+
 export const backendUrl =
   import.meta.env.VITE_BACKEND_URL ?? "http://127.0.0.1:8787";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, canRefreshSession = true): Promise<T> {
   const token = await getSessionToken();
   const response = await fetch(backendUrl + path, {
     ...init,
@@ -444,6 +450,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
+
+  if (response.status === 401 && canRefreshSession) {
+    resetSessionToken();
+    return request<T>(path, init, false);
+  }
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as

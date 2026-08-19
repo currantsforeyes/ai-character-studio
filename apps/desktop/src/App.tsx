@@ -67,21 +67,35 @@ function App() {
   }
 
   const pageCopy = useMemo(() => {
-    if (activeNav === "Home") {
-      return {
+    const copy = {
+      Home: {
         eyebrow: "Creative workspace",
         title: "Bring a character to life.",
-        description:
-          "Build a persistent identity once, then explore portraits, scenes and visual directions without losing the thread.",
-      };
-    }
-
-    return {
-      eyebrow: "Coming together",
-      title: activeNav,
-      description:
-        "This surface is part of the first application shell. The connected backend is ready for the character workflow that follows.",
+        description: "Build a persistent identity once, then explore portraits, scenes and visual directions without losing the thread.",
+      },
+      Create: {
+        eyebrow: "Image generation",
+        title: "Create",
+        description: "Combine a character, creative direction and a local model to produce a new image.",
+      },
+      Library: {
+        eyebrow: "Generated work",
+        title: "Library",
+        description: "Review completed images, keep the strongest results and promote them into character references.",
+      },
+      Jobs: {
+        eyebrow: "Generation queue",
+        title: "Jobs",
+        description: "Follow active generations, inspect failures and retry or cancel queued work.",
+      },
+      Models: {
+        eyebrow: "Local AI runtime",
+        title: "Models",
+        description: "Install and manage the models, adapters and worker used for private on-device generation.",
+      },
     };
+
+    return copy[activeNav as keyof typeof copy] ?? copy.Home;
   }, [activeNav]);
 
   const statusLabel =
@@ -120,17 +134,17 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="runtime-mini">
+          <button className="runtime-mini" type="button" onClick={() => setActiveNav("Models")} aria-label="Open models and runtime">
             <span className={"status-dot " + connectionState} />
             <div>
               <span className="runtime-title">{statusLabel}</span>
               <span className="runtime-subtitle">Local runtime</span>
             </div>
             <span className="runtime-chevron">›</span>
-          </div>
-          <button className="settings-link" type="button">
+          </button>
+          <button className="settings-link" type="button" onClick={() => setActiveNav("Models")}>
             <span aria-hidden="true">⚙</span>
-            Settings
+            Runtime settings
           </button>
         </div>
       </aside>
@@ -147,7 +161,7 @@ function App() {
               <span className="lock-icon" aria-hidden="true">⌁</span>
               Local only
             </span>
-            <button className="avatar-button" type="button" aria-label="Profile">CS</button>
+            <span className="avatar-button" aria-label="Local Character Studio profile">CS</span>
           </div>
         </header>
 
@@ -158,11 +172,23 @@ function App() {
               <h1>{pageCopy.title}</h1>
               <p className="page-description">{pageCopy.description}</p>
             </div>
-            <button className="primary-button" onClick={() => openCreate()} type="button">
+            {(activeNav === "Library" || activeNav === "Jobs") && (
+              <button className="primary-button" onClick={() => openCreate()} type="button">
               <span aria-hidden="true">✦</span>
-              Create character
-            </button>
+                Create image
+              </button>
+            )}
           </section>}
+
+          {connectionState === "offline" && (
+            <section className="connection-banner" role="status">
+              <div>
+                <strong>The local backend is unavailable.</strong>
+                <span>Character Studio will reconnect automatically when the runtime is ready.</span>
+              </div>
+              <button type="button" onClick={() => setActiveNav("Models")}>Open runtime settings</button>
+            </section>
+          )}
 
           {activeNav === "Home" ? (
             <>
