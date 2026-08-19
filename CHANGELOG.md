@@ -6,6 +6,10 @@ All notable changes to Character Studio will be documented here.
 
 ### Added
 
+- Added a self-contained per-user Windows MSI distribution with the frozen native runtime, offline WebView2 bootstrapper and split cabinets that remain below Windows Installer's 2 GiB media limit.
+- Added MSI media-table validation and verified silent install, installed-app backend startup, graceful shutdown and complete uninstall cleanup without administrator privileges.
+- Reduced the packaged native runtime from 7.33 GiB/17,243 files to 4.26 GiB/7,799 files by removing duplicate Torch DLL aliases and the unused multi-GPU cuSolverMg library.
+
 - Added FLUX.1 Kontext Dev as a dedicated reference-guided image-editing model with local Diffusers loading, one-click download metadata, and selected character/outfit image conditioning.
 
 - Added GGUF support for selectable FLUX.1 schnell Q2_K, Q3_K_S, Q4_K_S, Q5_K_S and Q8_0 tiers. Models downloads fetch one selected `.gguf` checkpoint, and the native worker loads it through the Diffusers GGUF model-class path with the verified FLUX base pipeline.

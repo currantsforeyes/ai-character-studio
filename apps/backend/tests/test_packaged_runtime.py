@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 import sys
@@ -156,3 +157,45 @@ def test_backend_command_uses_single_imported_application(monkeypatch, tmp_path:
     assert calls["kwargs"]["host"] == "127.0.0.1"
     assert calls["kwargs"]["port"] == 9876
     assert calls["kwargs"]["access_log"] is False
+
+
+def test_windows_distribution_is_offline_per_user_and_media_validated() -> None:
+    project_root = Path(__file__).resolve().parents[3]
+    tauri_config = json.loads(
+        (project_root / "apps" / "desktop" / "src-tauri" / "tauri.conf.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    windows_bundle = tauri_config["bundle"]["windows"]
+
+    assert tauri_config["bundle"]["active"] is True
+    assert tauri_config["bundle"]["targets"] == ["msi"]
+    assert windows_bundle["webviewInstallMode"] == {"type": "offlineInstaller"}
+    assert windows_bundle["wix"]["template"] == "packaging/wix/main.wxs"
+
+    wix_template = (
+        project_root
+        / "apps"
+        / "desktop"
+        / "src-tauri"
+        / "packaging"
+        / "wix"
+        / "main.wxs"
+    ).read_text(encoding="utf-8")
+    assert 'InstallScope="perUser"' in wix_template
+    assert '<Directory Id="LocalAppDataFolder">' in wix_template
+    assert 'EmbedCab="no"' in wix_template
+    assert 'MaximumUncompressedMediaSize="500"' in wix_template
+
+    build_script = (project_root / "scripts" / "build-windows-desktop.ps1").read_text(
+        encoding="utf-8"
+    )
+    assert "Get-ExternalMsiCabinets" in build_script
+    assert "The WiX output predates this build" in build_script
+    assert "references a missing cabinet" in build_script
+
+    runtime_spec = (
+        project_root / "apps" / "backend" / "packaging" / "character_studio_runtime.spec"
+    ).read_text(encoding="utf-8")
+    assert 'collect_all("torch") here duplicates' in runtime_spec
+    assert '"cusolvermg64_11.dll"' in runtime_spec

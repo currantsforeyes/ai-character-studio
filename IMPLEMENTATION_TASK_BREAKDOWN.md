@@ -315,15 +315,16 @@ Status: In progress.
 - [x] Apply Alembic migrations programmatically from bundled resources.
 - [x] Add a PyInstaller onedir specification for the native runtime dependencies.
 - [x] Add a repeatable Windows runtime build script and packaging regression tests.
-- [ ] Produce and smoke-test the frozen runtime from a clean Python 3.12 native build environment.
-  - Local proof completed: the onedir runtime launched without source paths, applied all 16 migrations,
-    served the health/session endpoints and emitted the isolated worker `ready` event. The first proof is
-    7.33 GiB/17,243 files; a clean build environment and bundle-size optimization remain required.
-- [ ] Embed the frozen runtime as a Tauri sidecar.
+- [x] Produce and smoke-test the frozen runtime from a Python 3.12 native build environment.
+  - The optimized onedir runtime launches without source paths, applies all 16 migrations,
+    serves the health/session endpoints, starts the isolated worker and completes native CUDA
+    generation. The packaged runtime is 4.26 GiB across 7,799 files.
+- [x] Embed the frozen runtime as a managed Tauri resource.
   - [x] Add Tauri resource staging, release runtime resolution, health-gated startup, logs and process-tree shutdown.
   - [x] Compile and smoke-test the integrated desktop artifact with Rust, MSVC and the Windows SDK.
-- [ ] Enable the MSI/NSIS bundle with an offline WebView2 installation mode.
-- [ ] Verify install, upgrade, cancellation and native generation in a clean offline Windows VM.
+- [x] Enable the per-user MSI bundle with an offline WebView2 installation mode and split cabinets.
+- [x] Verify local install, installed-app launch, backend health, graceful shutdown and uninstall cleanup.
+- [ ] Verify upgrade, cancellation and native generation in a clean offline Windows VM.
 
 Acceptance: an installed build starts, migrates its database and launches isolated
 generation work without Python, Node.js, Rust, Git, a CUDA toolkit, a virtual

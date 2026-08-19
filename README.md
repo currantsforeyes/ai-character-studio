@@ -175,14 +175,12 @@ The bundle includes the backend, worker, migrations, catalog resources and
 native Python dependencies. Models remain in application data and are installed
 or imported separately.
 
-The runtime-side packaging proof is complete. Tauri resource staging and the
-release backend lifecycle are implemented and verified with Rust 1.97.1,
-Visual Studio Build Tools 2022 and Windows SDK 10.0.26100. Offline WebView2
-installer configuration and clean-VM release verification remain subsequent steps.
-
-The first local proof produced a 7.33 GiB onedir runtime. It launched with no
-repository Python paths, applied all 16 database migrations, served the local
-health/session API and started the isolated worker command successfully.
+The runtime packaging and Tauri integration are complete and verified with Rust
+1.97.1, Visual Studio Build Tools 2022, Windows SDK 10.0.26100 and a native Python
+3.12 build environment. The optimized onedir runtime is 4.26 GiB across 7,799
+files. It launches without repository Python paths, applies all 16 database
+migrations, serves the local health/session API, starts the isolated worker and
+completes native CUDA generation.
 
 ## Build the desktop with the packaged runtime
 
@@ -206,12 +204,20 @@ tree when the desktop app exits. Debug builds retain the source virtual-environm
 workflow. CHARACTER_STUDIO_RUNTIME_EXECUTABLE can override that choice for local
 sidecar testing.
 
-The local integrated proof compiled the optimized Tauri executable, launched the
-frozen runtime as its managed child, reached the health endpoint and removed both
-the backend process and port 8787 after a graceful window close. The proof used
-CHARACTER_STUDIO_RUNTIME_EXECUTABLE to avoid a second local 7.33 GiB payload copy.
+The installed-package proof used the packaged executable under
+`%LOCALAPPDATA%\Programs\Character Studio`, launched the frozen runtime as its
+managed child, reached the health endpoint and removed both the backend process
+and port 8787 after a graceful window close. Silent install and uninstall both
+completed successfully without administrator privileges, and uninstall removed
+the application files, registry entry and shortcuts.
 
-Installer bundling remains disabled until the offline WebView2 MSI/NSIS milestone.
+The build publishes one MSI plus its split cabinet payload in
+`apps\desktop\src-tauri\target\release\bundle\msi`. Keep the MSI and every
+`cs*.cab` file together when copying or distributing it. The per-user installer
+includes the offline WebView2 bootstrapper, so destination machines do not need
+Python, Node.js, Rust, Git, a virtual environment or internet access for runtime
+dependencies. Code signing and clean offline-VM upgrade/cancellation testing
+remain release-hardening steps.
 
 
 ## Intended implementation order

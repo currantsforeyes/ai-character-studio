@@ -22,6 +22,9 @@ hiddenimports = (
 # importlib.metadata while loading native pipelines.
 datas += copy_metadata("requests", recursive=True)
 
+# PyInstaller's built-in torch hook already collects runtime Python modules and
+# DLLs under torch/lib while excluding headers and linker inputs. Running
+# collect_all("torch") here duplicates several GiB of CUDA libraries.
 
 for package in (
     "accelerate",
@@ -32,7 +35,6 @@ for package in (
     "peft",
     "PIL",
     "safetensors",
-    "torch",
     "transformers",
 ):
     package_datas, package_binaries, package_hiddenimports = collect_all(package)
@@ -51,6 +53,27 @@ analysis = Analysis(
     excludes=["pytest"],
     noarchive=False,
 )
+# The torch hook and PyInstaller's dependency scanner can both add the same
+# source DLL: once under torch/lib and once as a root-level loader alias. Torch
+# registers its lib directory before importing native extensions, so retain the
+# canonical copy and omit exact root aliases from the distributable.
+torch_library_sources = {
+    str(Path(source).resolve()).casefold()
+    for destination, source, _ in analysis.binaries
+    if Path(destination).parts[:2] == ("torch", "lib")
+}
+analysis.binaries = [
+    entry
+    for entry in analysis.binaries
+    if not (len(Path(entry[0]).parts) == 1 and str(Path(entry[1]).resolve()).casefold() in torch_library_sources)
+]
+# cuSolverMg is the multi-GPU solver API. Character Studio runs one worker on
+# one selected device, and no packaged binary imports this optional DLL.
+analysis.binaries = [
+    entry
+    for entry in analysis.binaries
+    if Path(entry[0]).name.casefold() != "cusolvermg64_11.dll"
+]
 
 python_archive = PYZ(analysis.pure)
 
