@@ -298,3 +298,38 @@ def test_conditioning_paths_route_identity_and_kontext_inputs(tmp_path: Path) ->
     identity_paths, context_paths = _conditioning_source_paths({"outfit_reference_path": str(outfit)}, "flux_kontext")
     assert identity_paths == []
     assert context_paths == [outfit.resolve()]
+
+
+def test_native_identity_adapter_is_demand_driven_and_released(tmp_path: Path) -> None:
+    from character_studio_backend.worker import _native_identity_adapter
+
+    class Encoder:
+        def __init__(self) -> None:
+            self.devices: list[str] = []
+
+        def to(self, device: str) -> None:
+            self.devices.append(device)
+
+    class Pipeline:
+        def __init__(self) -> None:
+            self.image_encoder = Encoder()
+            self.load_calls: list[tuple[str, dict[str, object]]] = []
+            self.unload_calls = 0
+
+        def load_ip_adapter(self, root: str, **kwargs: object) -> None:
+            self.load_calls.append((root, kwargs))
+
+        def unload_ip_adapter(self) -> None:
+            self.unload_calls += 1
+
+    pipeline = Pipeline()
+    with _native_identity_adapter(pipeline, tmp_path, enabled=False):
+        assert pipeline.load_calls == []
+    assert pipeline.unload_calls == 0
+
+    with _native_identity_adapter(pipeline, tmp_path, enabled=True):
+        assert pipeline.load_calls[0][0] == str(tmp_path)
+        assert pipeline.load_calls[0][1]["weight_name"] == "ip-adapter-plus_sdxl_vit-h.safetensors"
+        assert pipeline.image_encoder.devices == ["cuda"]
+        assert pipeline.unload_calls == 0
+    assert pipeline.unload_calls == 1

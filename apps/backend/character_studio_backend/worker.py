@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Sequence
+from typing import Iterator, Sequence
 
 from .logging_config import get_logger, log_event
 from .runtime_paths import default_model_cache_root
@@ -42,6 +42,43 @@ def _native_identity_layout() -> tuple[Path, Path, Path] | None:
     ):
         return root, weights, image_encoder
     return None
+
+@contextlib.contextmanager
+
+def _native_identity_adapter(
+    pipeline: object,
+    identity_root: Path | None,
+    enabled: bool,
+) -> Iterator[None]:
+    """Load SDXL identity conditioning only for jobs that supply references."""
+    if not enabled:
+        yield
+        return
+    if identity_root is None:
+        raise RuntimeError("Native identity references require the configured SDXL IP-Adapter.")
+
+    load_adapter = getattr(pipeline, "load_ip_adapter", None)
+    unload_adapter = getattr(pipeline, "unload_ip_adapter", None)
+    if not callable(load_adapter) or not callable(unload_adapter):
+        raise RuntimeError("The loaded pipeline does not support SDXL IP-Adapter conditioning.")
+
+    load_adapter(
+        str(identity_root),
+        subfolder="sdxl_models",
+        weight_name=IP_ADAPTER_WEIGHT_NAME,
+        # A trailing slash prevents Diffusers from treating this
+        # sibling folder as sdxl_models/image_encoder.
+        image_encoder_folder="image_encoder/",
+        local_files_only=True,
+    )
+    image_encoder = getattr(pipeline, "image_encoder", None)
+    if image_encoder is not None:
+        image_encoder.to("cuda")
+    try:
+        yield
+    finally:
+        unload_adapter()
+
 
 
 def _build_generation_kwargs(
@@ -259,26 +296,14 @@ def main(argv: Sequence[str] | None = None) -> None:
                                     artifact_path,
                                     **load_kwargs,
                                 )
-                        if model_id == "native-image-placeholder" and hasattr(native_pipeline, "load_ip_adapter"):
+                        if model_id == "native-image-placeholder":
                             identity_layout = _native_identity_layout()
                             if identity_layout is not None:
-                                identity_root, _, _ = identity_layout
-                                native_pipeline.load_ip_adapter(
-                                    str(identity_root),
-                                    subfolder="sdxl_models",
-                                    weight_name=IP_ADAPTER_WEIGHT_NAME,
-                                    # A trailing slash prevents Diffusers from treating this
-                                    # sibling folder as sdxl_models/image_encoder.
-                                    image_encoder_folder="image_encoder/",
-                                    local_files_only=True,
-                                )
-                                native_identity_root = identity_root
+                                native_identity_root = identity_layout[0]
                         if hasattr(native_pipeline, "enable_model_cpu_offload"):
                             native_pipeline.enable_model_cpu_offload()
                         else:
                             native_pipeline.to("cuda")
-                        if native_identity_root is not None and getattr(native_pipeline, "image_encoder", None) is not None:
-                            native_pipeline.image_encoder.to("cuda")
                         if hasattr(native_pipeline, "set_progress_bar_config"):
                             native_pipeline.set_progress_bar_config(disable=True)
                         native_scheduler_type = type(native_pipeline.scheduler)
@@ -360,16 +385,17 @@ def main(argv: Sequence[str] | None = None) -> None:
                     identity_images = _open_rgb_images(identity_paths)
                     context_images = _open_rgb_images(context_paths)
                     try:
-                        if identity_images:
-                            if hasattr(native_pipeline, "set_ip_adapter_scale"):
-                                identity_scale = 0.9 if command.get("identity_strength") == "strong" else 0.7
-                                native_pipeline.set_ip_adapter_scale(identity_scale)
-                            generation_kwargs["ip_adapter_image"] = (
-                                identity_images[0] if len(identity_images) == 1 else identity_images
-                            )
-                        if context_images:
-                            generation_kwargs["image"] = context_images[0]
-                        result = native_pipeline(**generation_kwargs)
+                        with _native_identity_adapter(native_pipeline, native_identity_root, bool(identity_images)):
+                            if identity_images:
+                                if hasattr(native_pipeline, "set_ip_adapter_scale"):
+                                    identity_scale = 0.9 if command.get("identity_strength") == "strong" else 0.7
+                                    native_pipeline.set_ip_adapter_scale(identity_scale)
+                                generation_kwargs["ip_adapter_image"] = (
+                                    identity_images[0] if len(identity_images) == 1 else identity_images
+                                )
+                            if context_images:
+                                generation_kwargs["image"] = context_images[0]
+                            result = native_pipeline(**generation_kwargs)
                     finally:
                         for identity_image in identity_images:
                             identity_image.close()

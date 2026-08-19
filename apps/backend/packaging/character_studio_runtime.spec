@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
 
 
 backend_root = Path(SPECPATH).resolve().parent
@@ -18,6 +18,10 @@ hiddenimports = (
     collect_submodules("migrations")
     + collect_submodules("uvicorn")
 )
+# Hugging Face's HTTP stack resolves the requests version through
+# importlib.metadata while loading native pipelines.
+datas += copy_metadata("requests", recursive=True)
+
 
 for package in (
     "accelerate",
