@@ -11,6 +11,7 @@ from pathlib import Path
 from threading import Lock, Thread
 
 from .model_registry import ModelRegistry
+from .runtime_paths import default_model_cache_root
 from .schemas import LoraCatalogResponse, LoraFile, ModelArtifactManifest, ModelDownloadResponse, ModelManifest
 
 
@@ -32,7 +33,7 @@ class ModelArtifactManager:
         self.model_registry = model_registry
         self.models_root = data_root / "models"
         self.models_root.mkdir(parents=True, exist_ok=True)
-        self.download_root = data_root.parent / "model-cache"
+        self.download_root = default_model_cache_root(data_root)
         self.download_root.mkdir(parents=True, exist_ok=True)
         self.lora_root = self.download_root / "loras"
         self.lora_root.mkdir(parents=True, exist_ok=True)

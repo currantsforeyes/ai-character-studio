@@ -20,11 +20,13 @@ node_modules/
 dist/
 build/
 coverage/
+artifacts/
 
 # Tauri/Rust build output
 target/
 
 # Local configuration and logs
+apps/desktop/src-tauri/resources/character-studio-runtime/
 .env
 .env.*
 !.env.example

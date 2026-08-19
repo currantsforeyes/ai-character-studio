@@ -305,6 +305,30 @@ Status: In progress.
 - [x] Review recipe and template selector labels, descriptions and empty states.
 - [x] Simplify recipe/template controls so recipe-linked templates are read-only while manual templates remain available without a recipe.
 - [x] Run the accessibility and keyboard pass across Home, Characters, Create and Library.
+## Phase 12 ? Self-contained Windows distribution
+
+Status: In progress.
+
+- [x] Add installed-runtime-aware data, resource and model-cache path resolution.
+- [x] Add one frozen runtime command surface with separate backend and worker process modes.
+- [x] Replace frozen worker startup's dependency on `python -m` and `PYTHONPATH`.
+- [x] Apply Alembic migrations programmatically from bundled resources.
+- [x] Add a PyInstaller onedir specification for the native runtime dependencies.
+- [x] Add a repeatable Windows runtime build script and packaging regression tests.
+- [ ] Produce and smoke-test the frozen runtime from a clean Python 3.12 native build environment.
+  - Local proof completed: the onedir runtime launched without source paths, applied all 16 migrations,
+    served the health/session endpoints and emitted the isolated worker `ready` event. The first proof is
+    7.33 GiB/17,243 files; a clean build environment and bundle-size optimization remain required.
+- [ ] Embed the frozen runtime as a Tauri sidecar.
+  - [x] Add Tauri resource staging, release runtime resolution, health-gated startup, logs and process-tree shutdown.
+  - [x] Compile and smoke-test the integrated desktop artifact with Rust, MSVC and the Windows SDK.
+- [ ] Enable the MSI/NSIS bundle with an offline WebView2 installation mode.
+- [ ] Verify install, upgrade, cancellation and native generation in a clean offline Windows VM.
+
+Acceptance: an installed build starts, migrates its database and launches isolated
+generation work without Python, Node.js, Rust, Git, a CUDA toolkit, a virtual
+environment or the source checkout on the destination machine. A compatible GPU
+driver remains the only external prerequisite for NVIDIA acceleration.
 
 ## Contract priorities
 

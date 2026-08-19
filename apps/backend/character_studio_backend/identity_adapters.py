@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Iterable, Literal, Protocol
 
 from .repositories import CharacterRecord, ReferenceRecord
+from .runtime_paths import default_model_cache_root
 from .runtime_registry import RuntimeRegistry
 from .schemas import (
     IdentityAdapterEntry,
@@ -22,7 +23,7 @@ def _native_identity_path() -> Path:
     configured = os.environ.get("CHARACTER_STUDIO_NATIVE_IDENTITY_ADAPTER_PATH", "").strip()
     if configured:
         return Path(configured).expanduser().resolve()
-    return Path(__file__).resolve().parents[3] / "model-cache" / "ip-adapter-plus-sdxl"
+    return default_model_cache_root() / "ip-adapter-plus-sdxl"
 class IdentityAdapter(Protocol):
     """Protocol for adapters that turn selected references into identity conditioning."""
 

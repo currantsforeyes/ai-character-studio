@@ -155,6 +155,63 @@ This starts Vite, opens the Tauri 2 window and launches the local backend as a
 managed child process. Closing the native window stops that backend process. Use
 `-Release` to build the native shell; the current development wrapper expects the
 project `.venv` and local backend files to remain available.
+## Build the self-contained runtime spike
+
+The Windows packaging spike freezes the backend and isolated worker into one
+runtime bundle with `backend` and `worker` subcommands. The resulting runtime
+does not require Python or a virtual environment on the destination machine.
+
+Build dependencies are required only on the build machine. From a Python 3.12
+native environment, install the packaging manifest and run the build script:
+
+```powershell
+.\.venv-native\Scripts\python.exe -m pip install -r apps\backend\requirements-packaging.txt
+.\scripts\build-windows-runtime.ps1
+```
+
+The default output is
+`artifacts\runtime-spike\character-studio-runtime\character-studio-runtime.exe`.
+The bundle includes the backend, worker, migrations, catalog resources and
+native Python dependencies. Models remain in application data and are installed
+or imported separately.
+
+The runtime-side packaging proof is complete. Tauri resource staging and the
+release backend lifecycle are implemented and verified with Rust 1.97.1,
+Visual Studio Build Tools 2022 and Windows SDK 10.0.26100. Offline WebView2
+installer configuration and clean-VM release verification remain subsequent steps.
+
+The first local proof produced a 7.33 GiB onedir runtime. It launched with no
+repository Python paths, applied all 16 database migrations, served the local
+health/session API and started the isolated worker command successfully.
+
+## Build the desktop with the packaged runtime
+
+The desktop distribution wrapper builds the frozen runtime directly into the
+ignored Tauri resource staging directory, verifies the onedir dependency payload
+and then starts the Tauri release build:
+
+~~~powershell
+.\scripts\build-windows-desktop.ps1
+~~~
+
+Use -SkipRuntimeBuild to reuse an already staged runtime or -SkipDesktopBuild to
+prepare resources without compiling Rust. Build-time prerequisites are Python 3.12
+with the packaging requirements, Node.js, Rust and the MSVC Windows SDK; none are
+required on the destination machine.
+
+Release builds launch character-studio-runtime.exe from Tauri resources on port
+8787, wait for the health endpoint before showing a usable app, append backend
+output to the application log directory and terminate the backend/worker process
+tree when the desktop app exits. Debug builds retain the source virtual-environment
+workflow. CHARACTER_STUDIO_RUNTIME_EXECUTABLE can override that choice for local
+sidecar testing.
+
+The local integrated proof compiled the optimized Tauri executable, launched the
+frozen runtime as its managed child, reached the health endpoint and removed both
+the backend process and port 8787 after a graceful window close. The proof used
+CHARACTER_STUDIO_RUNTIME_EXECUTABLE to avoid a second local 7.33 GiB payload copy.
+
+Installer bundling remains disabled until the offline WebView2 MSI/NSIS milestone.
 
 
 ## Intended implementation order

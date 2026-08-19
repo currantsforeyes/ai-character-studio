@@ -14,8 +14,10 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Sequence
 
 from .logging_config import get_logger, log_event
+from .runtime_paths import default_model_cache_root
 
 
 logger = get_logger("worker")
@@ -29,7 +31,7 @@ def _native_identity_layout() -> tuple[Path, Path, Path] | None:
     root = (
         Path(configured).expanduser().resolve()
         if configured
-        else Path(__file__).resolve().parents[3] / "model-cache" / "ip-adapter-plus-sdxl"
+        else default_model_cache_root() / "ip-adapter-plus-sdxl"
     )
     weights = root / "sdxl_models" / IP_ADAPTER_WEIGHT_NAME
     image_encoder = root / "image_encoder"
@@ -118,10 +120,10 @@ def _clear_cuda_cache() -> None:
         pass
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Character Studio isolated worker")
     parser.add_argument("--runtime-id", default="mock-runtime")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     log_event(logger, logging.INFO, "worker_process_started", runtime_id=args.runtime_id)
 
     stopping = False

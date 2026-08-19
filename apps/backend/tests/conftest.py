@@ -47,6 +47,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         "CHARACTER_STUDIO_NATIVE_IDENTITY_ADAPTER_PATH",
         str(tmp_path / "missing-identity-adapter"),
     )
+    monkeypatch.setenv(
+        "CHARACTER_STUDIO_MODEL_CACHE_DIR",
+        str(tmp_path / "model-cache"),
+    )
     data_root = tmp_path / "character-studio-data"
     database_url = database_url_for(data_root)
     migrate_database(database_url)

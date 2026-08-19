@@ -7,13 +7,13 @@ import json
 import logging
 import os
 import subprocess
-import sys
 import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .logging_config import get_logger, log_event
+from .runtime_paths import application_root, worker_command, worker_working_directory
 from .repositories import AssetRecord, CharacterRecord
 from .schemas import (
     IdentityConditioning,
@@ -32,7 +32,7 @@ class WorkerSupervisor:
     worker_start_timeout_seconds = 30.0
 
     def __init__(self, project_root: Path | None = None) -> None:
-        self.project_root = project_root or Path(__file__).resolve().parents[3]
+        self.project_root = project_root or application_root()
         self.backend_root = Path(__file__).resolve().parents[1]
         self._lock = threading.RLock()
         self._process: subprocess.Popen[str] | None = None
@@ -97,22 +97,18 @@ class WorkerSupervisor:
             self._generation += 1
             generation = self._generation
             environment = os.environ.copy()
-            current_python_path = environment.get("PYTHONPATH", "")
-            environment["PYTHONPATH"] = (
-                str(self.backend_root)
-                if not current_python_path
-                else str(self.backend_root) + os.pathsep + current_python_path
-            )
+            command = worker_command(runtime_id)
+            if len(command) >= 3 and command[1] == "-m":
+                current_python_path = environment.get("PYTHONPATH", "")
+                environment["PYTHONPATH"] = (
+                    str(self.backend_root)
+                    if not current_python_path
+                    else str(self.backend_root) + os.pathsep + current_python_path
+                )
             try:
                 self._process = subprocess.Popen(
-                    [
-                        sys.executable,
-                        "-m",
-                        "character_studio_backend.worker",
-                        "--runtime-id",
-                        runtime_id,
-                    ],
-                    cwd=self.project_root,
+                    command,
+                    cwd=worker_working_directory(self.project_root),
                     env=environment,
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,

@@ -17,6 +17,7 @@ from .db.database import create_session_factory, database_url_for
 from .errors import AppError, NotFoundError
 from .identity_adapters import NativeIdentityAdapter, ReferenceMetadataAdapter
 from .logging_config import get_logger, log_event
+from .runtime_paths import default_data_root
 from .resource_repositories import CollectionRecord, CollectionRepository, UserPresetRecord, UserPresetRepository, UserTemplateRecord, UserTemplateRepository
 from .events import JobEventBroker, WorkerEvent
 from .providers import GenerationProvider, MockGenerationProvider
@@ -106,11 +107,7 @@ class CharacterStudioService:
         database_url: str | None = None,
         provider: GenerationProvider | None = None,
     ) -> None:
-        project_root = Path(__file__).resolve().parents[3]
-        configured_root = os.environ.get("CHARACTER_STUDIO_DATA_DIR")
-        self.data_root = data_root or Path(
-            configured_root or project_root / ".character-studio-data"
-        )
+        self.data_root = data_root or default_data_root()
         self.data_root.mkdir(parents=True, exist_ok=True)
         self.database_url = database_url or database_url_for(self.data_root)
         self.session_factory: SessionFactory = create_session_factory(self.database_url)

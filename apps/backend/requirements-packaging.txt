@@ -1,0 +1,3 @@
+# Build-time dependencies for the self-contained Windows runtime.
+-r requirements-native.txt
+pyinstaller>=6.21,<7
